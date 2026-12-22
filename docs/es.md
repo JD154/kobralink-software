@@ -52,7 +52,11 @@ Abre **More → Lights** o, durante una impresión, **Adjust → Lights**. **Bri
 
 ## Archivos de impresión
 
-**Print** sincroniza la carpeta al abrirla y cada cinco segundos mientras la lista esté visible. Los avisos de Moonraker permiten ver los cambios antes. Se conserva el orden que hayas elegido. Si estás navegando, se mantiene seleccionado el mismo archivo cuando sea posible.
+Al terminar o cancelar una impresión verás el modelo, el tiempo transcurrido, el filamento usado y la temperatura actual de la cama. **Home** queda seleccionado por defecto. Despeja la cama antes de repetir la pieza. **Reprint** comprueba el archivo y abre la revisión habitual, incluida la asignación de carriles si usas AFC. Para iniciar la impresión debes confirmar.
+
+**Print → Recent prints** muestra hasta 20 archivos distintos entre los últimos 100 trabajos de Moonraker. Aparecen primero las impresiones que terminaron correctamente hace menos tiempo, sin importar cuándo subiste el archivo. Se omiten los archivos eliminados o con cambios detectados en sus metadatos. Si el historial está vacío o no responde, puedes entrar en **All files**.
+
+**Print → All files** sincroniza la carpeta al abrirla y cada cinco segundos mientras la lista esté visible. Los avisos de Moonraker permiten ver los cambios antes. Se conserva el orden que hayas elegido. Si estás navegando, se mantiene seleccionado el mismo archivo cuando sea posible.
 
 ## Ajuste Z
 

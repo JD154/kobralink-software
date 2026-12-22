@@ -83,6 +83,7 @@ from kobra_ui.motion import (
     step_rows,
 )
 from kobra_ui.print_browser import PrintDirectory, PrintPreviews
+from kobra_ui.print_history import PrintHub, finished_rows
 from kobra_ui.status import diagnostic_lines, draw_splash, splash_info, splash_rows
 from kobra_ui.temperature import (
     HeatEditor,
@@ -303,6 +304,7 @@ class Submenus:
         self.view = view
         self.z = Offset()
         self.previews = PrintPreviews()
+        self.library = PrintHub()
         self.print_dir = PrintDirectory()
         self.job = None
         self.zjob = False
@@ -323,6 +325,7 @@ class Submenus:
         self.confirm = None
 
     def leave(self):
+        self.library.select("menu")
         self.mode = ""
         self.context = None
         self.zjob = False
@@ -361,6 +364,8 @@ class Submenus:
             win.remove_keyboard()
         elif len(win._cur_panels) > 1:
             p = win.panels[win._cur_panels[-1]]
+            if win._cur_panels[-1] == "gcodes" and self.library.back(p):
+                return
             if (getattr(p, "active_heater", None) or getattr(p, "numpad_visible", False)) and hasattr(
                 p, "hide_numpad"
             ):
@@ -374,6 +379,9 @@ class Submenus:
 
     def pick(self, row, win, p):
         w = row.target
+        if row.kind in ("print_page", "print_home", "review_file"):
+            self.library.pick(row, win, p, self.view.source)
+            return
         if row.kind in ("fan_speed", "fan_off", "fan_max"):
             guard = fan_guard(p, self.view.source.read(), row.value)
             if not guard or not shown(w) or row.value in getattr(p, "_kb_fan_pending", {}):
@@ -941,6 +949,8 @@ class Submenus:
         prompt = None
         printer_dialog = False
         d = v.source.read()
+        finished = stack == ("job_status",) and p and p.state in ("complete", "cancelled") and p.can_close
+        library = field == "gcodes" and self.library.page != "all" and not win.keyboard
         splash = stack == ("splash_screen",) and p is not None and not dialog and not win.popup_message
         standalone = (
             self.zjob
@@ -999,6 +1009,10 @@ class Submenus:
             title = "Z offset"
             rows = [Row(title, "offset")]
             key = (stack, "offset", d.get("print_stats", {}).get("state"))
+        elif finished or library:
+            title = "Print"
+            rows = finished_rows(p) if finished else self.library.rows(p)
+            key = (stack, p, p.state, p.filename) if finished else (stack, p, self.library.page)
         elif p and (
             len(stack) > 1
             or (field == "job_status" and getattr(p, "state", None) not in ("printing", "paused"))
@@ -1089,12 +1103,16 @@ class Submenus:
                     self.i = 0
             if field == "gcode_macros" and rows and rows[0].kind in ("macro", "favorites"):
                 self.i = 0
+            if finished or library:
+                self.i = 0
             self.context = key
             self.dialog = dialog
             self.lastkey = None
             if standalone:
                 self.mode = "offset"
                 self.z.enter(d)
+        if library and not dialog and not win.popup_message and self.library.focus and self.i != BACK:
+            self.i = next((i for i, r in enumerate(rows) if r.target == self.library.focus), self.i)
         self.top = title
         if self.mode == "favorites":
             # Pinning moves the editor row down. Keep edits anchored to it.
@@ -1176,6 +1194,8 @@ class Submenus:
         zchanged = self.mode == "offset" and self.z.observe(d)
         pos, short, long, token, errors = struct.unpack(">iBBBB", packet)
         delta = pos - ctrl.pos
+        if delta or dialog or win.popup_message:
+            self.library.cancel_check()
         taps, backs = (short - ctrl.short) % 256, (long - ctrl.long) % 256
         bad = errors != ctrl.errors or taps + backs > 1
         ctrl.pos, ctrl.short, ctrl.long, ctrl.errors = pos, short, long, errors
@@ -1345,6 +1365,8 @@ class Submenus:
             body = self.job.draw(d, self.i)
         elif self.job and title in self.job.tools:
             body = self.job.choose(d, title, self.i)
+        elif (finished or library) and not dialog and not win.popup_message and not self.frames:
+            body = self.library.draw(p, rows, self.i, self.previews, d, finished)
         elif (
             field == "gcodes"
             and not self.frames

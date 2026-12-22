@@ -11,7 +11,7 @@ HOME = ("Print", "Temperature", "Move", "AFC" if AFC else "Extrude", "Macros", "
 MORE = (("Extrude",) if AFC else ()) + ("Settings", "Fan", "Lights", "Bed level", "Bed mesh", "System", "All panels")
 ADJUST = ("Z offset",) + (("AFC",) if AFC else ()) + ("Temperature", "Fine tune", "Fan", "Lights", "All controls")
 
-QUERY = ("/printer/objects/query?webhooks=state&print_stats=state,filename,info"
+QUERY = ("/printer/objects/query?webhooks=state&print_stats=state,filename,info,total_duration,print_duration,filament_used"
          "&idle_timeout=state&pause_resume=is_paused&toolhead=homed_axes"
          "&manual_probe=is_active&gcode_move=homing_origin&save_variables=variables"
          "&gcode_macro%20_km_save_state=is_ephemeral"

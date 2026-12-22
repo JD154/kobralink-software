@@ -67,9 +67,26 @@ See the [setup guide](docs/setup.md) for maintenance, manual commands and troubl
 
 ## What you can do
 
-- Browse print files with thumbnails and automatic refresh. With AFC, review tool assignments and lane materials before printing.
+- Find a model by its last successful print, review the job and print another copy.
+- With AFC, check tool assignments and lane materials before printing.
 - Adjust nozzle and bed temperatures, fan speed and Z offset with the knob.
 - Inspect bed meshes, review screw adjustments, pin favorite macros and control compatible WLED lights.
+
+### Find and reprint a model
+
+If you printed a part today from a file you uploaded months ago, open **Print → Recent prints**. The most recently completed print appears first, regardless of the upload date.
+
+| Print menu | Job summary with Reprint selected |
+|:---:|:---:|
+| ![Print menu with Recent prints and All files](docs/images/print-menu.png) | ![Completed job showing elapsed time, filament used and current bed temperature](docs/images/print-summary.png) |
+
+**Recent prints** shows up to 20 distinct files from the last 100 Moonraker jobs. Each file appears once. KobraLink skips cancelled or failed jobs, missing files and files with detected changes. Turn the knob to preview a model and press to review it.
+
+**All files** lets you browse folders and thumbnails even when Moonraker history is empty or unavailable. The active folder refreshes automatically while you browse.
+
+**After a print finishes or is cancelled**, the summary shows the model, its thumbnail when available, elapsed time, filament used and current bed temperature. **Home** is selected by default. Clear the bed, select **Reprint** and check the file and any AFC lane assignments. The printer waits for your confirmation. Choose **Recent** to find a different model.
+
+**Already running KobraLink?** While the printer is idle, run `python3 kobralink.py` from the updated project folder on the Linux host and choose **5 · Update KobraLink host**. These [print controls](docs/controls.md#print) work with firmware V1.4 without reflashing the S2.
 
 ## Compatibility
 

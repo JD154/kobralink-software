@@ -18,7 +18,11 @@ With an empty tool, choose **Load** on a lane with filament. With filament in th
 
 ## Print
 
-**Print** checks the active folder when opened and every five seconds while browsing. Moonraker events can update the list sooner. The list keeps your sort order. The first row follows that order, and a selection farther down follows the same file when other files are added.
+After a print finishes or is cancelled, the summary shows the model, elapsed time, filament used and current bed temperature. **Home** is selected by default. Clear the bed before repeating a job. **Reprint** checks the file and opens the usual review, including AFC lane assignments when enabled. Starting the job still requires confirmation.
+
+**Print → Recent prints** lists up to 20 distinct files from the last 100 Moonraker jobs, sorted by the most recent successful completion. Upload dates do not affect the order. The list skips deleted files and files whose metadata has changed. If history is empty or unavailable, select **All files**.
+
+**Print → All files** checks the active folder when opened and every five seconds while browsing. Moonraker events can update the list sooner. The list keeps your sort order. The first row follows that order, and a selection farther down follows the same file when other files are added.
 
 ## Z offset
 

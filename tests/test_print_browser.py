@@ -3,6 +3,86 @@ from unittest import mock
 from ui_case import UICase
 
 
+class PrintHistoryTests(UICase):
+    def setUp(self):
+        from kobra_ui import print_history
+
+        self.history = print_history
+        self.hub = print_history.PrintHub()
+        self.hub.select("recent")
+        self.panel = mock.Mock()
+        self.path = "parts/base.gcode"
+        self.meta = {"modified": 1, "size": 100}
+        self.panel._files.files = {self.path: self.meta}
+        self.win = mock.Mock(
+            _cur_panels=["main_menu", "gcodes"], dialogs=[], popup_message=None, panels={"gcodes": self.panel}
+        )
+        self.panel._screen = self.win
+        self.source = mock.Mock()
+        self.source.read.return_value = self.lane_data()
+        self.timer = mock.Mock()
+        patch = mock.patch.object(print_history.GLib, "timeout_add_seconds", self.timer)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def job(self, path, end, **kwargs):
+        return dict(filename=path, end_time=end, status="completed", **kwargs)
+
+    def test_newest_completion_first_by_full_path(self):
+        other = "base.gcode"
+        files = {self.path: self.meta, other: dict(modified=300)}
+        jobs = [self.job(self.path, 10), self.job(other, 400), self.job(self.path, 500)]
+        recent = self.history.recent_jobs(jobs, files)
+        self.assertEqual(list(recent), [self.path, other])
+        self.assertEqual(recent[self.path]["end_time"], 500)
+        files = {f"{i}.gcode": {} for i in range(30)}
+        recent = self.history.recent_jobs([self.job(p, i) for i, p in enumerate(files)], files)
+        self.assertEqual(list(recent), list(reversed(files))[:20])
+
+    def test_skip_missing_changed_and_incomplete(self):
+        jobs = [
+            self.job("gone.gcode", 10),
+            self.job(self.path, 20, exists=False),
+            self.job(self.path, 30, metadata={"modified": 2}),
+            dict(self.job(self.path, 40), status="cancelled"),
+            dict(self.job(self.path, 50), status="error"),
+        ]
+        self.assertEqual(self.history.recent_jobs(jobs, self.panel._files.files), {})
+
+    def test_history_timeout_keeps_all_files_and_ignores_late_response(self):
+        self.assertEqual(self.hub.rows(self.panel)[0].target, "all")
+        callback = self.win._ws.send_method.call_args.args[2]
+        self.timer.call_args.args[1]()
+        callback({"result": {"jobs": [self.job(self.path, 1)]}})
+        self.assertEqual(self.hub.message, "History unavailable")
+        self.assertEqual(self.hub.rows(self.panel)[0].target, "all")
+
+    def check_file(self):
+        self.hub.jobs = {self.path: self.job(self.path, 1, metadata=self.meta)}
+        self.hub.review(self.win, self.panel, self.source, self.path)
+        method, params, callback = self.win._ws.send_method.call_args.args
+        self.assertEqual((method, params), ("server.files.metadata", {"filename": self.path}))
+        return callback
+
+    def test_only_current_file_can_open_review(self):
+        self.check_file()({"result": dict(self.meta, size=101)})
+        self.check_file()({"error": "File not found"})
+        stale = self.check_file()
+        self.hub.cancel_check()
+        stale({"result": self.meta})
+        self.panel.confirm_print.assert_not_called()
+        self.check_file()({"result": self.meta})
+        self.panel.confirm_print.assert_called_once_with(None, self.path)
+        self.win._ws.api.print_start.assert_not_called()
+
+    def test_state_change_during_check(self):
+        callback = self.check_file()
+        self.source.read.return_value["print_stats"]["state"] = "printing"
+        callback({"result": self.meta})
+        self.panel.confirm_print.assert_not_called()
+        self.assertEqual(self.hub.note, "Printer not ready")
+
+
 class PrintBrowserTests(UICase):
     def test_print_listing(self):
         listing = self.print_browser.PrintDirectory.listing
