@@ -1,0 +1,50 @@
+# Device data and user configuration
+.env
+.env.*
+*.key
+*.pem
+*.bin
+*.elf
+*.map
+*.log
+*.zip
+*.bak
+link.json
+macro-favorites.json
+pairing.*
+connected
+listening
+# Local tools
+.ruff_cache/
+.pytest_cache/
+.venv/
+.kobralink-venv/
+venv/
+.pio/
+.platformio/
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+work/
+outputs/
+
+# Local builds, flash backups and commissioning data
+*.uf2
+*.hex
+*.elf.map
+*.gcode
+*.gcode.gz
+*.cfg.bak
+/firmware/.cache/
+/host/KlipperScreen.conf.local
+# Mechanical design files belong in the separate adapter repository
+/hardware/
+*.3mf
+*.step
+*.stp
+*.stl
+*.f3d
+*.f3z
