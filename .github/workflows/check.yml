@@ -1,0 +1,43 @@
+name: Verify KobraLink
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p test_setup.py -v
+      - run: echo 0 | python kobralink.py
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install platformio==6.2.0
+      - run: python tools/flash.py --check
+  host:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        profile: [standard, afc4]
+    env:
+      KOBRALINK_PRINTER: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-gi python3-gi-cairo python3-cairo python3-cryptography gir1.2-gtk-3.0 librsvg2-common xvfb xauth
+      - run: bash -n host/install.sh && /usr/bin/python3 -m compileall -q kobralink.py host tools tests
+      - run: xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v
+      - name: Render compact screens without a printer
+        run: |
+          for screen in home z-offset temperature fan; do
+            xvfb-run -a /usr/bin/python3 tools/preview.py "/tmp/$screen.png" --screen "$screen" || exit 1
+          done

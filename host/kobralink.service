@@ -1,0 +1,19 @@
+[Unit]
+Description=KobraLink display bridge
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/kobralink/KlipperScreen
+Environment=GDK_BACKEND=x11 GDK_SCALE=1 GDK_DPI_SCALE=1 NO_AT_BRIDGE=1 PYTHONNOUSERSITE=1 NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1
+UnsetEnvironment=XDG_CURRENT_DESKTOP WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
+ExecStart=/usr/bin/xvfb-run -a -s "-screen 0 480x360x24 -nolisten tcp -dpi 96" /usr/bin/dbus-run-session -- %h/.local/share/kobralink/venv/bin/python %h/.local/share/kobralink/host/bridge.py
+Restart=always
+RestartSec=4
+KillMode=control-group
+TimeoutStopSec=8
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
