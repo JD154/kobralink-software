@@ -12,6 +12,7 @@ import time
 from gi.repository import Gtk, GdkPixbuf, GLib, GObject
 
 from printer_profile import AFC, LANES, QUERY, HOME, MORE, ADJUST
+from kobra_ui.layers import LayerIndex, layer_label
 
 PANELS = {
     "Print": "gcodes",
@@ -89,7 +90,9 @@ def clip(s, n):
 def get_data(fan=None, *, z_save=False):
     c = http.client.HTTPConnection("127.0.0.1", 7125, timeout=1.1)
     try:
-        query = QUERY + "&virtual_sdcard=is_active" + ("&" + quote(fan, safe="") + "=speed" if fan else "")
+        query = QUERY + "&virtual_sdcard=is_active,file_position,file_size"
+        if fan:
+            query += "&" + quote(fan, safe="") + "=speed"
         if z_save:
             query += "&gcode=commands&configfile=settings,save_config_pending,save_config_pending_items"
         c.request("GET", query)
@@ -111,9 +114,12 @@ class Status:
         threading.Thread(target=self.poll, daemon=True).start()
 
     def poll(self):
+        layers = LayerIndex()
         while True:
             try:
-                self.last = (time.monotonic(), get_data())
+                data = get_data()
+                layers.update(data)
+                self.last = (time.monotonic(), data)
             except Exception:
                 self.last = (0, {})
             time.sleep(0.15 if time.monotonic() < self.fast_until else 0.85)
@@ -683,6 +689,8 @@ def header(d, selected=False):
 
 
 def job_view(panel, d, items, cursor):
+    from kobra_ui.job_display import job_filename, job_metric
+
     ps = d["print_stats"]
     paused = ps["state"] == "paused"
     col = AMBER if paused else ACC
@@ -691,7 +699,7 @@ def job_view(panel, d, items, cursor):
         + rect(10, 52, 8, 8, col, 4)
         + text(24, 62, "Paused" if paused else "Printing", 15, col)
     )
-    s += text(310, 62, clip(ps.get("filename", "").split("/")[-1], 18), 13, DIM, "end")
+    s += job_filename(panel, ps)
     progress = max(0, min(1, float(panel.progress or 0)))
     eta = panel.labels["time_left"].get_text().split("|")[0].strip() or "—"
     units = re.findall(r"(\d+)\s*([dhms])", eta.lower())
@@ -704,22 +712,10 @@ def job_view(panel, d, items, cursor):
         310, 99, f"{int(progress * 100)}%", 25, ACC, "end", True
     )
     s += rect(10, 111, 300, 10, "#354459", 5) + rect(10, 111, round(300 * progress), 10, ACC, 5)
-    meta = ps.get("info") or {}
-    layer = panel.labels["layer"].get_text().strip()
-    if meta.get("current_layer") is not None:
-        layer = str(meta["current_layer"]) + "/" + str(meta.get("total_layer") or "—")
-    label = "Layer " + clip(layer.replace(" ", ""), 12)
+    label = "Layer " + clip(layer_label(panel, d), 12)
     s += text(10, 148, label, 13 if len(label) > 13 else 15)
-    a = d.get("AFC", {})
-    if AFC:
-        s += text(
-            310,
-            148,
-            "AFC error" if a.get("error_state") else changes(a),
-            15,
-            RED if a.get("error_state") else DIM,
-            "end",
-        )
+    metric, color = job_metric(panel, d)
+    s += text(310, 148, metric, 15 if len(metric) <= 18 else 13, color, "end")
     for i, name in enumerate(items):
         x = 6 + i * 104
         col = RED if i == 2 else ACC

@@ -18,6 +18,16 @@ With an empty tool, choose **Load** on a lane with filament. With filament in th
 
 ## Print
 
+| No filament changes planned | AFC filament changes planned |
+|:---:|:---:|
+| ![Layer 38 of 76 with 31 minutes and 50 seconds elapsed](images/job-elapsed.png) | ![Layer 38 of 76 with 3 of 13 AFC changes completed](images/job-afc.png) |
+
+During printing and pauses, **Elapsed** beside **Layer** shows how long the job has been running. The estimate above the progress bar shows the time left. Long filenames scroll horizontally and pause at each end. Short names stay still.
+
+On the AFC profile, jobs with planned filament changes show **AFC changes** from the first layer, even before the first change. The display uses the live AFC count and falls back to the file's planned count when available. An AFC error takes priority over both metrics.
+
+**Layer** uses Klipper's live counter when available. If the slicer omitted the counter, KobraLink can track the file position against `;LAYER_CHANGE`, `;CHANGE_LAYER` or `;LAYER:n` comments in a locally readable G-code file. The display shows a dash for an unknown layer, including when the marker count disagrees with the reported total.
+
 After a print finishes or is cancelled, the summary shows the model, elapsed time, filament used and current bed temperature. **Home** is selected by default. Clear the bed before repeating a job. **Reprint** checks the file and opens the usual review, including AFC lane assignments when enabled. Starting the job still requires confirmation.
 
 **Print → Recent prints** lists up to 20 distinct files from the last 100 Moonraker jobs, sorted by the most recent successful completion. Upload dates do not affect the order. The list skips deleted files and files whose metadata has changed. If history is empty or unavailable, select **All files**.

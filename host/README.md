@@ -17,6 +17,8 @@ The host owns the menus. A panel change normally needs only a host update. The S
 |---|---|---|
 | Print list, thumbnails and metadata | [print_browser](kobra_ui/print_browser.py) | [Directory events](../tests/test_print_browser.py) |
 | Job summary, recent prints and reprint checks | [print_history](kobra_ui/print_history.py) | [History and review](../tests/test_print_browser.py) |
+| Current layer and G-code marker fallback | [layers](kobra_ui/layers.py) | [Layer tracking](../tests/test_layers.py) |
+| Scrolling filename, elapsed time and AFC changes | [job_display](kobra_ui/job_display.py) | [Printing and paused views](../tests/test_job_display.py) |
 | AFC tool mapping before printing | [afc_print](kobra_ui/afc_print.py) | [AFC](../tests/test_afc.py) |
 | Heaters and manual fans | [temperature](kobra_ui/temperature.py), [fans](kobra_ui/fans.py) | [Rotary controls](../tests/test_thermal.py) |
 | Movement and Z adjustment | [motion](kobra_ui/motion.py), [z_offset](kobra_ui/z_offset.py) | [Homing and saves](../tests/test_z_offset.py) |
